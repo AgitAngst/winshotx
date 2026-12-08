@@ -580,6 +580,24 @@ mod tests {
         }
     }
 
+    /// Las teclas especiales que se pueden elegir en el campo, incluidas las combinaciones
+    /// que ShareX trae de fábrica con Impr Pant.
+    #[test]
+    fn las_combinaciones_con_teclas_especiales_se_entienden() {
+        for especial in [
+            "CmdOrCtrl+PrintScreen",
+            "CmdOrCtrl+Shift+PrintScreen",
+            "Shift+PrintScreen",
+            "Alt+PrintScreen",
+            "Alt+Home",
+            "CmdOrCtrl+F13",
+            "Shift+PageDown",
+            "CmdOrCtrl+NumpadAdd",
+        ] {
+            assert!(especial.parse::<Shortcut>().is_ok(), "{especial}");
+        }
+    }
+
     /// Las teclas de fabrica y las que propone la bienvenida, como las pide el portal de atajos.
     #[test]
     fn los_atajos_se_escriben_como_los_pide_el_portal() {

@@ -522,6 +522,7 @@ fn vk_de(nombre: &str) -> Option<u16> {
         "ArrowUp" => 0x26,
         "ArrowRight" => 0x27,
         "ArrowDown" => 0x28,
+        "PrintScreen" => 0x2C,
         "Semicolon" => 0xBA,
         "Equal" => 0xBB,
         "Comma" => 0xBC,
@@ -952,6 +953,8 @@ mod tests {
         assert!(funcion.pulsada(&Foto::con(&[VK_MENU, 0x76])));
         let numerico = TeclaZoom::de_atajo("CmdOrCtrl+Numpad5").unwrap();
         assert!(numerico.pulsada(&Foto::con(&[VK_CONTROL, 0x65])));
+        let impr_pant = TeclaZoom::de_atajo("CmdOrCtrl+PrintScreen").unwrap();
+        assert!(impr_pant.pulsada(&Foto::con(&[VK_CONTROL, 0x2C])));
     }
 
     #[test]

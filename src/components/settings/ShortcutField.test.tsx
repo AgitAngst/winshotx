@@ -48,6 +48,55 @@ describe("el campo del atajo", () => {
   });
 });
 
+describe("las teclas especiales", () => {
+  beforeEach(() => aplicarIdioma("es"));
+
+  function escuchando() {
+    const onChange = vi.fn();
+    render(<ShortcutField value="CmdOrCtrl+Shift+KeyS" active onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button"));
+    return onChange;
+  }
+
+  it("Ctrl + Impr Pant se guarda al soltar Impr Pant, porque Windows no manda su keydown", () => {
+    const onChange = escuchando();
+    fireEvent.keyDown(window, { key: "Control", code: "ControlLeft", ctrlKey: true });
+    fireEvent.keyUp(window, { key: "PrintScreen", code: "PrintScreen", ctrlKey: true });
+    expect(onChange).toHaveBeenCalledWith("CmdOrCtrl+PrintScreen");
+    expect(screen.queryByText("Pulsa las teclas…")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ key: "PrintScreen", code: "PrintScreen", ctrlKey: true, shiftKey: true }, "CmdOrCtrl+Shift+PrintScreen"],
+    [{ key: "PrintScreen", code: "PrintScreen", shiftKey: true }, "Shift+PrintScreen"],
+    [{ key: "PrintScreen", code: "PrintScreen", altKey: true }, "Alt+PrintScreen"],
+  ])("también acepta la combinación de ShareX %#", (tecla, esperado) => {
+    const onChange = escuchando();
+    fireEvent.keyUp(window, tecla);
+    expect(onChange).toHaveBeenCalledWith(esperado);
+  });
+
+  it("si el sistema manda keydown y keyup, Impr Pant solo se guarda una vez", () => {
+    const onChange = escuchando();
+    const tecla = { key: "PrintScreen", code: "PrintScreen", ctrlKey: true };
+    fireEvent.keyDown(window, tecla);
+    fireEvent.keyUp(window, tecla);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith("CmdOrCtrl+PrintScreen");
+  });
+
+  it.each([
+    [{ key: "Home", code: "Home", altKey: true }, "Alt+Home"],
+    [{ key: "F13", code: "F13", ctrlKey: true }, "CmdOrCtrl+F13"],
+    [{ key: "PageDown", code: "PageDown", shiftKey: true }, "Shift+PageDown"],
+    [{ key: "+", code: "NumpadAdd", ctrlKey: true }, "CmdOrCtrl+NumpadAdd"],
+  ])("las demás teclas no imprimibles se guardan al bajarlas %#", (tecla, esperado) => {
+    const onChange = escuchando();
+    fireEvent.keyDown(window, tecla);
+    expect(onChange).toHaveBeenCalledWith(esperado);
+  });
+});
+
 /**
  * Los eventos son los medidos en WebKitGTK con la tecla de verdad, en X11 y en GNOME Wayland:
  * la tecla del logo se llama `Super`, su código es `OSLeft` y `metaKey` no se enciende nunca.

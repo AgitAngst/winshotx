@@ -46,20 +46,11 @@ export function ShortcutField({ value, onChange, active }: Props) {
 
     // Las Super que siguen apretadas, porque el evento de la letra no lo cuenta en WebKitGTK.
     const superPulsadas = new Set<string>();
+    // En X11 Impr Pant puede tener keydown y keyup: solo se guarda una vez.
+    let atajoGuardado = false;
 
-    const onKey = (e: KeyboardEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (e.key === "Escape") {
-        setRecording(false);
-        return;
-      }
-      if (esSuperDeWebKit(e)) {
-        superPulsadas.add(e.code);
-        return;
-      }
-      if (MODIFIERS.has(e.code) || MODIFIERS.has(e.key)) return;
+    const guardarCombinacion = (e: KeyboardEvent) => {
+      if (atajoGuardado || MODIFIERS.has(e.code) || MODIFIERS.has(e.key)) return;
 
       const parts: string[] = [];
       // La tecla Windows es Super, no Ctrl. Estaban juntas en la misma línea, así que
@@ -75,14 +66,39 @@ export function ShortcutField({ value, onChange, active }: Props) {
       if (!e.code) return;
 
       parts.push(e.code);
+      atajoGuardado = true;
       // Cerrar ANTES de guardar. Si el guardado se va por el desagüe, el campo se
       // quedaba pidiendo teclas para siempre y parecía que no se había enterado.
       setRecording(false);
       guardar.current(parts.join("+"));
     };
 
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (e.key === "Escape") {
+        setRecording(false);
+        return;
+      }
+      if (esSuperDeWebKit(e)) {
+        superPulsadas.add(e.code);
+        return;
+      }
+      guardarCombinacion(e);
+    };
+
     const onKeyUp = (e: KeyboardEvent) => {
-      if (esSuperDeWebKit(e)) superPulsadas.delete(e.code);
+      if (esSuperDeWebKit(e)) {
+        superPulsadas.delete(e.code);
+        return;
+      }
+      // Windows no manda keydown para Impr Pant, solo keyup. ShareX usa este mismo
+      // camino: al soltarla se lee la combinación como si hubiera llegado al bajarla.
+      if (e.code !== "PrintScreen") return;
+      e.preventDefault();
+      e.stopPropagation();
+      guardarCombinacion(e);
     };
     // Super sola abre las actividades de GNOME: la ventana pierde el foco y el keyup no llega.
     const onBlur = () => superPulsadas.clear();
