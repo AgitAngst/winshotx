@@ -72,18 +72,19 @@ jobs:
       # If the repository has the updater key, Tauri also emits the .sig file. Without it,
       # the normal NSIS installer is still built and uploaded, but no release is created.
       - name: NSIS installer
+        shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: |
           # An empty variable is not the same as no key: Tauri tries to decode it.
-          if ([string]::IsNullOrEmpty($env:TAURI_SIGNING_PRIVATE_KEY)) {
-            $env:TAURI_SIGNING_PRIVATE_KEY = $null
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            unset TAURI_SIGNING_PRIVATE_KEY
             # The NSIS installer does not need a key, but updater .sig artifacts do.
             pnpm tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
-          } else {
+          else
             pnpm tauri build --bundles nsis
-          }
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
